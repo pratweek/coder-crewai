@@ -12,6 +12,7 @@ assignment = (
     "of this series, multiplying the total by 4. "
     "The series is 1 - 1/3 + 1/5 - 1/7 + ..."
 )
+#You can assign any other assignment by yourself.
 
 def run():
     """
