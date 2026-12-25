@@ -1,54 +1,65 @@
-# Coder Crew
+# **Coder Crew**
 
-Welcome to the Coder Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+A CrewAI-based coding agent project that takes any Python programming assignment, writes a solution into an isolated sandbox directory, executes it inside an ephemeral Docker container, and verifies the output.
 
-## Installation
+---
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+## **Architecture & Key Components**
 
-First, if you haven't already, install uv:
+* **Crew & Entrypoint (`crew.py`, `main.py`):** Uses `@CrewBase` to define a sequential `Coder` crew powered by `gemini/gemini-3.1-flash-lite` with explicit per-agent LLM binding and runtime `GEMINI_API_KEY` validation. `main.py` interpolates the `{assignment}` input and kicks off execution while preserving exception context.
+* **Agent Configuration (`agents.yaml`):** Defines the `coder` agent with a Python developer persona, tool-driven instructions to write, execute, and verify code in the sandbox, and model configuration.
+* **Sandbox Tools (`tools/sandbox_tools.py`):** Exposes four custom CrewAI tools with caching disabled (`cache_function` always returns `False`) so stateful filesystem and execution actions are never skipped:
+  * **List Sandbox Files:** Lists relative file paths inside the sandbox directory.
+  * **Read Sandbox File:** Reads UTF-8 file contents with path-traversal protection.
+  * **Write Sandbox File:** Writes UTF-8 code files safely within the resolved `SANDBOX_DIR`.
+  * **Run Sandbox Python File:** Executes the target script inside an ephemeral `python:3.13-slim` Docker container (`docker run --rm`) with `/workspace` mounted, `--network none`, CPU/memory/PID limits, a 60-second timeout, and full `returncode`/`stdout`/`stderr` reporting.
 
-```bash
-pip install uv
+---
+
+## **Project Structure**
+
+```text
+.
+├── sandbox/                     # Isolated directory for agent-generated scripts
+└── src/
+    └── coder/
+        ├── config/
+        │   ├── agents.yaml      # Agent persona, goal, backstory, and LLM
+        │   └── tasks.yaml       # Task instructions and {assignment} input
+        ├── tools/
+        │   └── sandbox_tools.py # Sandboxed file and Docker execution tools
+        ├── crew.py              # CrewAI @CrewBase orchestration
+        └── main.py              # Local entrypoint and assignment input
 ```
 
-Next, navigate to your project directory and install the dependencies:
+---
 
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
-### Customizing
+## **Prerequisites**
 
-**Add your `OPENAI_API_KEY` into the `.env` file**
+* **Python 3.10+**
+* **Docker** installed and running (with the `python:3.13-slim` image available)
+* **Gemini API Key** (`GEMINI_API_KEY`)
 
-- Modify `src/coder/config/agents.yaml` to define your agents
-- Modify `src/coder/config/tasks.yaml` to define your tasks
-- Modify `src/coder/crew.py` to add your own logic, tools and specific args
-- Modify `src/coder/main.py` to add custom inputs for your agents and tasks
+---
 
-## Running the Project
+## **Setup & Usage**
 
-To kickstart your crew of AI agents and begin task execution, run this from the root folder of your project:
-
-```bash
-$ crewai run
-```
-
-This command initializes the coder Crew, assembling the agents and assigning them tasks as defined in your configuration.
-
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
-
-## Understanding Your Crew
-
-The coder Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
-
-## Support
-
-For support, questions, or feedback regarding the Coder Crew or crewAI.
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
-
-Let's create wonders together with the power and simplicity of crewAI.
+1. **Install dependencies:**
+   ```bash
+   pip install crewai
+   ```
+2. **Pull the sandbox Docker image:**
+   ```bash
+   docker pull python:3.13-slim
+   ```
+3. **Set your API key:**
+   ```bash
+   export GEMINI_API_KEY="your_api_key_here"
+   ```
+4. **Configure your assignment:**
+   Update the `assignment` variable in `main.py` with the Python task you want the agent to solve.
+5. **Run the crew:**
+   ```bash
+   python main.py
+   ```
+   The agent will generate the script inside `sandbox/`, execute it inside Docker, and inspect the output.
